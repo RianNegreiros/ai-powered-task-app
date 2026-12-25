@@ -34,7 +34,7 @@ export async function updateTask(
   body: {
     title?: string
     description?: string | null
-    priority?: string
+    priority?: string | null
     dueDate?: string | null
     tagIds?: string[]
   }
