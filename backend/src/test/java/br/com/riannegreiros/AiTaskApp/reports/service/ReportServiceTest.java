@@ -112,6 +112,36 @@ class ReportServiceTest {
     }
 
     @Test
+    void generateReport_withTasksThatHavePushBacks_includesPushBackInfoInPrompt() {
+        Task procrastinated = new Task("Write tests", Priority.CRITICAL,
+                OffsetDateTime.now().minusDays(1), user, null);
+        procrastinated.setDueDatePushCount(3);
+        Task normal = new Task("Done task", Priority.LOW, null, user, null);
+        normal.setCompleted(true);
+
+        when(reportRepository.existsByUserIdAndCreatedAtAfter(any(), any(LocalDateTime.class)))
+                .thenReturn(false);
+        when(taskRepository.findByUserIdAndCreatedAtAfter(any(), any(LocalDateTime.class)))
+                .thenReturn(List.of(procrastinated, normal));
+        when(aiService.processPrompt(anyString())).thenReturn(new AiResponse("AI summary"));
+        when(userRepository.getReferenceById(1L)).thenReturn(user);
+
+        reportService.generateReport(1L);
+
+        ArgumentCaptor<String> prompt = ArgumentCaptor.forClass(String.class);
+        verify(aiService).processPrompt(prompt.capture());
+        assertThat(prompt.getValue())
+                .contains("Total due-date push-backs: 3")
+                .contains("TASKS WITH DUE DATES PUSHED BACK MOST OFTEN")
+                .contains("Write tests")
+                .contains("Times due date pushed back: 3");
+
+        ArgumentCaptor<Report> saved = ArgumentCaptor.forClass(Report.class);
+        verify(reportRepository).save(saved.capture());
+        assertThat(saved.getValue().getContent()).isEqualTo("AI summary");
+    }
+
+    @Test
     void getUserLastReport_whenExists_returnsResponse() {
         when(token.getName()).thenReturn("1");
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
