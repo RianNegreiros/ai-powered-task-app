@@ -186,6 +186,16 @@ export function TodoItem({ todo, onToggle, onDelete, onUpdate, index, tags }: To
                 {due.label}
               </span>
             )}
+
+            {todo.dueDatePushCount > 0 && (
+              <span
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:bg-amber-400/20 dark:text-amber-400"
+                aria-label={`Due date pushed back ${todo.dueDatePushCount} time(s)`}
+              >
+                <span className="size-2 shrink-0" aria-hidden="true">↻</span>
+                pushed back {todo.dueDatePushCount}
+              </span>
+            )}
           </div>
         )}
       </div>

@@ -1,5 +1,6 @@
 package br.com.riannegreiros.AiTaskApp.tasks.service;
 
+import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -72,8 +73,18 @@ public class TaskService {
 
         task.setTitle(request.title());
         task.setDescription(request.description());
-        task.setDueDate(request.dueDate());
         task.setPriority(request.priority());
+
+        OffsetDateTime previousDueDate = task.getDueDate();
+        task.setDueDate(request.dueDate());
+
+        if (previousDueDate != null && request.dueDate() != null
+                && request.dueDate().isAfter(previousDueDate)) {
+            int currentPushCount = task.getDueDatePushCount() != null
+                    ? task.getDueDatePushCount()
+                    : 0;
+            task.setDueDatePushCount(currentPushCount + 1);
+        }
 
         if (request.tagIds() != null) {
             task.setTags(request.tagIds().isEmpty() ? new HashSet<>() : getTags(request.tagIds(), user.getId()));
@@ -121,6 +132,6 @@ public class TaskService {
                 task.getTitle(), task.getPriority(), task.getDueDate(), task.isCompleted(),
                 task.getDescription(), task.getTags().stream()
                         .map(tag -> new TagSummary(tag.getId(), tag.getName())).toList(),
-                task.getCreatedAt(), task.getUpdatedAt());
+                task.getCreatedAt(), task.getUpdatedAt(), task.getDueDatePushCount());
     }
 }

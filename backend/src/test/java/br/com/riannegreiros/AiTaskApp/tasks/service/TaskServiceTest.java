@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,6 +26,7 @@ import br.com.riannegreiros.AiTaskApp.infra.exception.TaskNotFoundException;
 import br.com.riannegreiros.AiTaskApp.tags.repository.TagRepository;
 import br.com.riannegreiros.AiTaskApp.tasks.dto.TaskRequest;
 import br.com.riannegreiros.AiTaskApp.tasks.dto.TaskResponse;
+import br.com.riannegreiros.AiTaskApp.tasks.dto.UpdateTaskRequest;
 import br.com.riannegreiros.AiTaskApp.tasks.model.Priority;
 import br.com.riannegreiros.AiTaskApp.tasks.model.Task;
 import br.com.riannegreiros.AiTaskApp.tasks.repository.TaskRepository;
@@ -123,5 +125,92 @@ class TaskServiceTest {
         taskService.deleteTask("7", token);
 
         verify(taskRepository).delete(task);
+    }
+
+    @Test
+    void updateTask_movingDueDateLater_incrementsPushCount() {
+        authenticateAsUser();
+        OffsetDateTime originalDue = OffsetDateTime.now().minusDays(2);
+        OffsetDateTime newDue = OffsetDateTime.now().plusDays(1);
+        Task task = new Task("Task", Priority.LOW, originalDue, user, null);
+        task.setId(7L);
+        when(taskRepository.findByIdAndUserId(7L, 1L)).thenReturn(Optional.of(task));
+        when(taskRepository.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UpdateTaskRequest request = new UpdateTaskRequest("Task", Priority.LOW, newDue, "desc", null);
+
+        taskService.updateTask("7", request, token);
+
+        assertThat(task.getDueDatePushCount()).isEqualTo(1);
+        verify(taskRepository).save(task);
+    }
+
+    @Test
+    void updateTask_movingDueDateEarlier_doesNotIncrementPushCount() {
+        authenticateAsUser();
+        OffsetDateTime originalDue = OffsetDateTime.now().plusDays(2);
+        OffsetDateTime newDue = OffsetDateTime.now().minusDays(1);
+        Task task = new Task("Task", Priority.LOW, originalDue, user, null);
+        task.setId(7L);
+        when(taskRepository.findByIdAndUserId(7L, 1L)).thenReturn(Optional.of(task));
+        when(taskRepository.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UpdateTaskRequest request = new UpdateTaskRequest("Task", Priority.LOW, newDue, "desc", null);
+
+        taskService.updateTask("7", request, token);
+
+        assertThat(task.getDueDatePushCount()).isEqualTo(0);
+        verify(taskRepository).save(task);
+    }
+
+    @Test
+    void updateTask_settingDueDateFirstTime_doesNotIncrementPushCount() {
+        authenticateAsUser();
+        OffsetDateTime newDue = OffsetDateTime.now().plusDays(1);
+        Task task = new Task("Task", Priority.LOW, null, user, null);
+        task.setId(7L);
+        when(taskRepository.findByIdAndUserId(7L, 1L)).thenReturn(Optional.of(task));
+        when(taskRepository.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UpdateTaskRequest request = new UpdateTaskRequest("Task", Priority.LOW, newDue, "desc", null);
+
+        taskService.updateTask("7", request, token);
+
+        assertThat(task.getDueDatePushCount()).isEqualTo(0);
+        verify(taskRepository).save(task);
+    }
+
+    @Test
+    void updateTask_removingDueDate_doesNotIncrementPushCount() {
+        authenticateAsUser();
+        OffsetDateTime originalDue = OffsetDateTime.now().plusDays(1);
+        Task task = new Task("Task", Priority.LOW, originalDue, user, null);
+        task.setId(7L);
+        when(taskRepository.findByIdAndUserId(7L, 1L)).thenReturn(Optional.of(task));
+        when(taskRepository.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UpdateTaskRequest request = new UpdateTaskRequest("Task", Priority.LOW, null, "desc", null);
+
+        taskService.updateTask("7", request, token);
+
+        assertThat(task.getDueDatePushCount()).isEqualTo(0);
+        verify(taskRepository).save(task);
+    }
+
+    @Test
+    void updateTask_responseIncludesPushCount() {
+        authenticateAsUser();
+        OffsetDateTime originalDue = OffsetDateTime.now().minusDays(2);
+        OffsetDateTime newDue = OffsetDateTime.now().plusDays(1);
+        Task task = new Task("Task", Priority.LOW, originalDue, user, null);
+        task.setId(7L);
+        when(taskRepository.findByIdAndUserId(7L, 1L)).thenReturn(Optional.of(task));
+        when(taskRepository.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UpdateTaskRequest request = new UpdateTaskRequest("Task", Priority.LOW, newDue, "desc", null);
+
+        TaskResponse response = taskService.updateTask("7", request, token);
+
+        assertThat(response.dueDatePushCount()).isEqualTo(1);
     }
 }

@@ -14,4 +14,5 @@ export interface Task {
   priority: Priority
   dueDate: Date | null
   tags: TaskTag[]
+  dueDatePushCount: number
 }

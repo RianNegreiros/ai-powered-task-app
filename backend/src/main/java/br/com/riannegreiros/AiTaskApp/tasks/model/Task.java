@@ -38,6 +38,9 @@ public class Task {
     @Column(name = "due_date")
     private OffsetDateTime dueDate;
 
+    @Column(name = "due_date_push_count")
+    private Integer dueDatePushCount = 0;
+
     private boolean completed = false;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -101,6 +104,14 @@ public class Task {
 
     public void setDueDate(OffsetDateTime dueDate) {
         this.dueDate = dueDate;
+    }
+
+    public Integer getDueDatePushCount() {
+        return dueDatePushCount;
+    }
+
+    public void setDueDatePushCount(Integer dueDatePushCount) {
+        this.dueDatePushCount = dueDatePushCount;
     }
 
     public boolean isCompleted() {
