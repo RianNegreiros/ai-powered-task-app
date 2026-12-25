@@ -92,6 +92,25 @@ public class ReportService {
         long critical = tasks.stream()
                 .filter(t -> !t.isCompleted() && t.getPriority() == Priority.CRITICAL).count();
 
+        long totalPushBacks = tasks.stream()
+                .mapToLong(t -> t.getDueDatePushCount() != null ? t.getDueDatePushCount() : 0)
+                .sum();
+
+        List<Task> mostProcrastinated = tasks.stream()
+                .filter(t -> t.getDueDatePushCount() != null && t.getDueDatePushCount() > 0)
+                .sorted((a, b) -> Long.compare(
+                        b.getDueDatePushCount() != null ? b.getDueDatePushCount() : 0L,
+                        a.getDueDatePushCount() != null ? a.getDueDatePushCount() : 0L))
+                .limit(5)
+                .toList();
+
+        String procrastinatedTasksList = mostProcrastinated.stream()
+                .map(t -> String.format("  - %s | Due: %s | Times due date pushed back: %d",
+                        t.getTitle(),
+                        t.getDueDate() != null ? t.getDueDate().toLocalDate() : "no due date",
+                        t.getDueDatePushCount() != null ? t.getDueDatePushCount() : 0))
+                .collect(Collectors.joining("\n"));
+
         Map<String, Long> tagFrequency = tasks.stream().flatMap(t -> t.getTags().stream())
                 .collect(Collectors.groupingBy(Tag::getName, Collectors.counting()));
 
@@ -115,8 +134,12 @@ public class ReportService {
                         - Overdue: %d
                         - Critical priority pending: %d
                         - Most used tags: %s
+                        - Total due-date push-backs: %d
 
                         PENDING TASKS:
+                        %s
+
+                        TASKS WITH DUE DATES PUSHED BACK MOST OFTEN:
                         %s
 
                         Based on this, provide:
@@ -124,6 +147,10 @@ public class ReportService {
                         2. Top 3 priorities the user should focus on right now
                         3. Any deadline risks or warnings
                         4. One motivational tip
+
+                        Note how many times each task's due date was pushed back — treat
+                        repeated push-backs as a signal that a task may be at risk of slipping.
+                        Avoid judging the user; just surface the pattern.
 
                         Be concise, friendly, and actionable. Avoid repeating the raw numbers back.
                         """,
@@ -133,7 +160,9 @@ public class ReportService {
                                 .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
                                 .map(e -> e.getKey() + " (" + e.getValue() + ")")
                                 .collect(Collectors.joining(", ")),
-                pendingTasksList.isEmpty() ? "  (no pending tasks)" : pendingTasksList);
+                totalPushBacks,
+                pendingTasksList.isEmpty() ? "  (no pending tasks)" : pendingTasksList,
+                procrastinatedTasksList.isEmpty() ? "  (none)" : procrastinatedTasksList);
     }
 
     private ReportResponse toResponse(Report report) {

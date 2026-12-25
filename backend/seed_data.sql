@@ -18,15 +18,15 @@ BEGIN
     ('meeting', v_user_id);
 
     -- Insert tasks
-    INSERT INTO tb_tasks (user_id, title, description, priority, due_date, completed, created_at, updated_at) VALUES
-    (v_user_id, 'Complete API documentation', 'Finish writing REST API documentation for the task management endpoints', 'HIGH', '2026-03-08 17:00:00-03:00', false, '2026-03-01 09:15:00', '2026-03-01 09:15:00'),
-    (v_user_id, 'Fix authentication bug', 'Users are experiencing session timeout issues after 10 minutes instead of 30', 'CRITICAL', '2026-03-06 12:00:00-03:00', false, '2026-03-04 14:20:00', '2026-03-05 08:45:00'),
-    (v_user_id, 'Review pull requests', 'Review and merge pending PRs from the team', 'MEDIUM', '2026-03-07 16:00:00-03:00', false, '2026-03-05 07:00:00', '2026-03-05 07:00:00'),
-    (v_user_id, 'Update dependencies', 'Update Spring Boot and other dependencies to latest stable versions', 'LOW', '2026-03-15 18:00:00-03:00', false, '2026-03-02 11:30:00', '2026-03-02 11:30:00'),
-    (v_user_id, 'Prepare sprint demo', 'Create slides and demo environment for Friday sprint review', 'HIGH', '2026-03-07 10:00:00-03:00', false, '2026-03-05 06:30:00', '2026-03-05 06:30:00'),
-    (v_user_id, 'Database backup setup', 'Configure automated daily backups for production database', 'MEDIUM', '2026-03-10 15:00:00-03:00', true, '2026-02-28 13:00:00', '2026-03-03 16:45:00'),
-    (v_user_id, 'Team meeting notes', 'Document action items from Monday standup', 'LOW', '2026-03-03 18:00:00-03:00', true, '2026-03-03 10:00:00', '2026-03-03 11:20:00'),
-    (v_user_id, 'Refactor task service', 'Clean up TaskService class and improve error handling', 'MEDIUM', '2026-03-12 17:00:00-03:00', false, '2026-03-04 15:45:00', '2026-03-04 15:45:00');
+    INSERT INTO tb_tasks (user_id, title, description, priority, due_date, completed, created_at, updated_at, due_date_push_count) VALUES
+    (v_user_id, 'Complete API documentation', 'Finish writing REST API documentation for the task management endpoints', 'HIGH', '2026-03-08 17:00:00-03:00', false, '2026-03-01 09:15:00', '2026-03-01 09:15:00', 2),
+    (v_user_id, 'Fix authentication bug', 'Users are experiencing session timeout issues after 10 minutes instead of 30', 'CRITICAL', '2026-03-06 12:00:00-03:00', false, '2026-03-04 14:20:00', '2026-03-05 08:45:00', 3),
+    (v_user_id, 'Review pull requests', 'Review and merge pending PRs from the team', 'MEDIUM', '2026-03-07 16:00:00-03:00', false, '2026-03-05 07:00:00', '2026-03-05 07:00:00', 1),
+    (v_user_id, 'Update dependencies', 'Update Spring Boot and other dependencies to latest stable versions', 'LOW', '2026-03-15 18:00:00-03:00', false, '2026-03-02 11:30:00', '2026-03-02 11:30:00', 0),
+    (v_user_id, 'Prepare sprint demo', 'Create slides and demo environment for Friday sprint review', 'HIGH', '2026-03-07 10:00:00-03:00', false, '2026-03-05 06:30:00', '2026-03-05 06:30:00', 0),
+    (v_user_id, 'Database backup setup', 'Configure automated daily backups for production database', 'MEDIUM', '2026-03-10 15:00:00-03:00', true, '2026-02-28 13:00:00', '2026-03-03 16:45:00', 0),
+    (v_user_id, 'Team meeting notes', 'Document action items from Monday standup', 'LOW', '2026-03-03 18:00:00-03:00', true, '2026-03-03 10:00:00', '2026-03-03 11:20:00', 0),
+    (v_user_id, 'Refactor task service', 'Clean up TaskService class and improve error handling', 'MEDIUM', '2026-03-12 17:00:00-03:00', false, '2026-03-04 15:45:00', '2026-03-04 15:45:00', 4);
 
     -- Link tasks with tags
     INSERT INTO tb_task_tags (task_id, tag_id)

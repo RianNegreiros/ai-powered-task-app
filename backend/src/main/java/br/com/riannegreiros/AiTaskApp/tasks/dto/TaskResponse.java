@@ -7,5 +7,5 @@ import br.com.riannegreiros.AiTaskApp.tasks.model.Priority;
 
 public record TaskResponse(String id, String userId, String title, Priority priority,
         OffsetDateTime dueDate, Boolean completed, String description, List<TagSummary> tags,
-        LocalDateTime createdAt, LocalDateTime updatedAt) {
+        LocalDateTime createdAt, LocalDateTime updatedAt, Integer dueDatePushCount) {
 }
