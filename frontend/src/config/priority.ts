@@ -7,21 +7,9 @@ export interface PriorityMeta {
   dot: string
   ringColor: string
   bgColor: string
-  borderColor: string
-  stripColor: string
 }
 
 export const PRIORITY_CONFIG: Record<Priority, PriorityMeta> = {
-  critical: {
-    value: 'critical',
-    label: 'Critical',
-    color: 'text-rose-600 dark:text-rose-400',
-    dot: 'bg-rose-600 dark:bg-rose-400',
-    ringColor: 'border-rose-500/70 dark:border-rose-400/60',
-    bgColor: 'bg-rose-500/10 dark:bg-rose-400/15',
-    borderColor: 'border-rose-500/30 dark:border-rose-400/30',
-    stripColor: 'bg-rose-500/70 dark:bg-rose-400/60',
-  },
   high: {
     value: 'high',
     label: 'High',
@@ -29,8 +17,6 @@ export const PRIORITY_CONFIG: Record<Priority, PriorityMeta> = {
     dot: 'bg-red-500 dark:bg-red-400',
     ringColor: 'border-red-400/60 dark:border-red-400/50',
     bgColor: 'bg-red-500/10 dark:bg-red-400/15',
-    borderColor: 'border-red-500/30 dark:border-red-400/30',
-    stripColor: 'bg-red-400/60 dark:bg-red-400/50',
   },
   medium: {
     value: 'medium',
@@ -39,8 +25,6 @@ export const PRIORITY_CONFIG: Record<Priority, PriorityMeta> = {
     dot: 'bg-amber-500 dark:bg-amber-400',
     ringColor: 'border-amber-400/60 dark:border-amber-400/50',
     bgColor: 'bg-amber-500/10 dark:bg-amber-400/15',
-    borderColor: 'border-amber-500/30 dark:border-amber-400/30',
-    stripColor: 'bg-amber-400/60 dark:bg-amber-400/50',
   },
   low: {
     value: 'low',
@@ -49,19 +33,28 @@ export const PRIORITY_CONFIG: Record<Priority, PriorityMeta> = {
     dot: 'bg-sky-500 dark:bg-sky-400',
     ringColor: 'border-sky-400/60 dark:border-sky-400/50',
     bgColor: 'bg-sky-500/10 dark:bg-sky-400/15',
-    borderColor: 'border-sky-500/30 dark:border-sky-400/30',
-    stripColor: 'bg-sky-400/50 dark:bg-sky-400/40',
   },
   none: {
     value: 'none',
-    label: 'None',
+    label: 'No priority',
     color: 'text-muted-foreground',
     dot: 'bg-muted-foreground/50',
     ringColor: 'border-foreground/20',
     bgColor: '',
-    borderColor: 'border-foreground/15 dark:border-foreground/20',
-    stripColor: '',
   },
 }
 
-export const PRIORITY_OPTIONS = Object.values(PRIORITY_CONFIG)
+export const PRIORITY_OPTIONS: PriorityMeta[] = [
+  PRIORITY_CONFIG.high,
+  PRIORITY_CONFIG.medium,
+  PRIORITY_CONFIG.low,
+  PRIORITY_CONFIG.none,
+]
+
+export function normalizePriority(value: string | null | undefined): Priority {
+  const priority = value?.toLowerCase()
+  if (priority === 'high' || priority === 'critical') return 'high'
+  if (priority === 'medium') return 'medium'
+  if (priority === 'low') return 'low'
+  return 'none'
+}

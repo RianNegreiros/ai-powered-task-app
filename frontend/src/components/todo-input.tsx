@@ -1,68 +1,57 @@
-import { useState } from 'react'
-import { Plus, Calendar as CalendarIcon, SlidersHorizontal, X, Flag } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import { PRIORITY_OPTIONS } from '@/config/priority'
-import { TagSelector } from './tag-selector'
-import { PriorityPicker } from './priority-picker'
-import { DatePickerButton } from './date-picker-button'
-import type { Priority, TaskTag } from '@/types/task'
-import type { Tag as TagEntity } from '@/lib/api-tags'
+import { useMemo, useState } from 'react'
+import { Plus, Calendar as CalendarIcon, Flag } from 'lucide-react'
+import { differenceInCalendarDays, startOfDay } from 'date-fns'
+import { cn, tagHue } from '@/lib/utils'
+import { parseQuickAdd } from '@/lib/quick-add'
+import { PRIORITY_CONFIG } from '@/config/priority'
+import type { Priority } from '@/types/task'
 
 interface TodoInputProps {
-  onAdd: (
-    text: string,
-    priority: Priority,
-    dueDate: Date | null,
-    tags: TaskTag[],
-    description: string | null
-  ) => void
-  tags: TagEntity[]
-  onTagCreated?: (tag: TagEntity) => void
+  onAdd: (title: string, priority: Priority, dueDate: Date | null, tagNames: string[]) => void
 }
 
-export function TodoInput({ onAdd, tags, onTagCreated }: TodoInputProps) {
-  const [text, setText] = useState('')
-  const [description, setDescription] = useState('')
-  const [priority, setPriority] = useState<Priority>('none')
-  const [dueDate, setDueDate] = useState<Date | undefined>()
-  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
-  const [showOptions, setShowOptions] = useState(false)
+function describeDueDate(date: Date): string {
+  const days = differenceInCalendarDays(date, startOfDay(new Date()))
+  if (days === 0) return 'Today'
+  if (days === 1) return 'Tomorrow'
+  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+}
 
-  const currentPriority = PRIORITY_OPTIONS.find((p) => p.value === priority)!
-  const selectedTags = tags.filter((t) => selectedTagIds.includes(t.id))
-  const hasOptions =
-    priority !== 'none' || dueDate || selectedTagIds.length > 0 || description.trim() !== ''
-  const showPanel = showOptions && text.trim()
+export function TodoInput({ onAdd }: TodoInputProps) {
+  const [text, setText] = useState('')
+  const parsed = useMemo(() => parseQuickAdd(text), [text])
+  const canSubmit = parsed.title.length > 0
+  const hasHints =
+    parsed.priority !== 'none' || parsed.dueDate !== null || parsed.tagNames.length > 0
+  const priorityMeta = PRIORITY_CONFIG[parsed.priority]
+
+  const submit = () => {
+    if (!canSubmit) return
+    onAdd(parsed.title, parsed.priority, parsed.dueDate, parsed.tagNames)
+    setText('')
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!text.trim()) return
-    const taskTags = selectedTags.map((t) => ({ id: parseInt(t.id), name: t.name }))
-    onAdd(text.trim(), priority, dueDate ?? null, taskTags, description.trim() || null)
-    setText('')
-    setDescription('')
-    setPriority('none')
-    setDueDate(undefined)
-    setSelectedTagIds([])
-    setShowOptions(false)
+    submit()
   }
 
-  const clearOptions = () => {
-    setDescription('')
-    setPriority('none')
-    setDueDate(undefined)
-    setSelectedTagIds([])
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter') return
+    e.preventDefault()
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return
+    submit()
   }
 
   return (
-    <form onSubmit={handleSubmit} className="px-5 py-5">
+    <form onSubmit={handleSubmit} className="px-5 py-4">
       <div className="flex items-center gap-4">
         <button
           type="submit"
-          disabled={!text.trim()}
+          disabled={!canSubmit}
           className={cn(
             'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-40',
-            text.trim()
+            canSubmit
               ? 'bg-primary text-primary-foreground shadow-primary/25 hover:shadow-primary/30 shadow-md hover:shadow-lg hover:brightness-110 active:scale-95'
               : 'border-primary/30 text-primary/30 border-2'
           )}
@@ -75,104 +64,60 @@ export function TodoInput({ onAdd, tags, onTagCreated }: TodoInputProps) {
           type="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="New task..."
-          className="text-foreground placeholder:text-muted-foreground/50 flex-1 bg-transparent text-[17px] font-medium outline-none"
+          onKeyDown={handleKeyDown}
+          placeholder="Add a task..."
+          aria-label="New task"
+          className="text-foreground placeholder:text-muted-foreground/50 min-w-0 flex-1 bg-transparent text-[17px] font-medium outline-none"
         />
-
-        <button
-          type="button"
-          onClick={() => setShowOptions((v) => !v)}
-          disabled={!text.trim()}
-          className={cn(
-            'flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 backdrop-blur-xl transition-all duration-200',
-            text.trim()
-              ? showOptions || hasOptions
-                ? 'bg-primary/15 text-primary border-primary/25 dark:bg-primary/20'
-                : 'bg-glass-bg/60 border-glass-border text-muted-foreground hover:text-foreground hover:bg-glass-bg hover:border-primary/30'
-              : 'pointer-events-none border-transparent opacity-0'
-          )}
-          aria-label="Toggle options"
-        >
-          <SlidersHorizontal className="size-3.5" />
-          <span className="text-xs font-medium">Options</span>
-        </button>
       </div>
 
-      {showPanel && (
-        <div className="mt-3 ml-12 flex flex-col gap-3">
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Add a description..."
-            rows={2}
-            className={cn(
-              'text-foreground placeholder:text-muted-foreground/40 w-full resize-none rounded-2xl bg-transparent text-sm leading-relaxed outline-none',
-              'bg-glass-bg/40 border-glass-border/50 border px-4 py-3',
-              'focus:border-primary/40 focus:bg-glass-bg/60 transition-colors duration-200'
+      <div className="mt-1 ml-12 flex flex-wrap items-center gap-2">
+        {hasHints ? (
+          <>
+            {parsed.dueDate && (
+              <span className="bg-accent/10 text-accent inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold">
+                <CalendarIcon className="size-2.5" aria-hidden="true" />
+                {describeDueDate(parsed.dueDate)}
+              </span>
             )}
-          />
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <TagSelector
-              tags={tags}
-              selectedIds={selectedTagIds}
-              onChange={setSelectedTagIds}
-              onTagCreated={onTagCreated}
-            />
-
-            <PriorityPicker value={priority} onChange={setPriority} />
-
-            <DatePickerButton value={dueDate} onChange={setDueDate} />
-
-            {hasOptions && (
-              <button
-                type="button"
-                onClick={clearOptions}
-                className="text-muted-foreground/50 hover:text-destructive hover:bg-destructive/10 ml-auto flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all duration-200"
+            {parsed.priority !== 'none' && (
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold',
+                  priorityMeta.bgColor,
+                  priorityMeta.color
+                )}
               >
-                <X className="size-3.5" />
-                Clear
-              </button>
+                <Flag className="size-2.5" aria-hidden="true" />
+                {priorityMeta.label}
+              </span>
             )}
-          </div>
-        </div>
-      )}
-
-      {!showOptions && hasOptions && text.trim() && (
-        <div className="mt-2 ml-12 flex flex-wrap items-center gap-2">
-          {description.trim() && (
-            <span className="bg-foreground/5 text-foreground/50 dark:bg-foreground/8 inline-flex max-w-50 truncate rounded-full px-2.5 py-1 text-[11px] font-medium italic">
-              {description.trim()}
-            </span>
-          )}
-          {selectedTags.map((tag) => (
-            <span
-              key={tag.id}
-              className="bg-foreground/5 text-foreground/60 dark:bg-foreground/8 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium"
-            >
-              {tag.name}
-            </span>
-          ))}
-          {priority !== 'none' && (
-            <span
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold',
-                currentPriority.bgColor,
-                currentPriority.color
-              )}
-            >
-              <Flag className="size-2.5" />
-              {currentPriority.label}
-            </span>
-          )}
-          {dueDate && (
-            <span className="bg-accent/10 text-accent inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold">
-              <CalendarIcon className="size-2.5" />
-              {dueDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-            </span>
-          )}
-        </div>
-      )}
+            {parsed.tagNames.map((name) => (
+              <span
+                key={name}
+                className="bg-foreground/5 text-foreground/60 dark:bg-foreground/8 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium"
+              >
+                <span
+                  className="size-1.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: `oklch(0.65 0.18 ${tagHue(name)})` }}
+                  aria-hidden="true"
+                />
+                {name}
+              </span>
+            ))}
+          </>
+        ) : (
+          <p className="text-muted-foreground/50 py-1 text-[11px]">
+            {'Type '}
+            <span className="text-foreground/60">tomorrow</span>
+            {', '}
+            <span className="text-foreground/60">!high</span>
+            {' or '}
+            <span className="text-foreground/60">#tag</span>
+            {' anywhere in the task'}
+          </p>
+        )}
+      </div>
     </form>
   )
 }

@@ -3,7 +3,6 @@ import { ThemeProvider } from '@/components/theme-provider'
 import { LiquidBackground } from '@/components/liquid-background'
 import { TodoApp } from '@/components/todo-app'
 import { ProfilePage } from '@/components/profile-page'
-import { TagsPage } from '@/components/tags-page'
 import { ReportsPage } from '@/components/reports-page'
 import { LoginForm } from '@/components/login-form'
 import { RegisterForm } from '@/components/register-form'
@@ -59,14 +58,6 @@ function AppRoutes() {
           element={
             <ProtectedRoute>
               <ProfilePage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/tags"
-          element={
-            <ProtectedRoute>
-              <TagsPage />
             </ProtectedRoute>
           }
         />

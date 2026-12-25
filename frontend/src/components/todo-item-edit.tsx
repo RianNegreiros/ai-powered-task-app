@@ -10,6 +10,8 @@ import type { Tag as TagEntity } from '@/lib/api-tags'
 interface TodoItemEditProps {
   todo: Task
   tags: TagEntity[]
+  onTagCreated?: (tag: TagEntity) => void
+  onTagDeleted?: (tagId: string) => void
   index: number
   onSave: (
     updates: Partial<Pick<Task, 'title' | 'description' | 'priority' | 'dueDate' | 'tags'>>
@@ -17,7 +19,15 @@ interface TodoItemEditProps {
   onCancel: () => void
 }
 
-export function TodoItemEdit({ todo, tags, index, onSave, onCancel }: TodoItemEditProps) {
+export function TodoItemEdit({
+  todo,
+  tags,
+  onTagCreated,
+  onTagDeleted,
+  index,
+  onSave,
+  onCancel,
+}: TodoItemEditProps) {
   const [title, setTitle] = useState(todo.title)
   const [description, setDescription] = useState(todo.description ?? '')
   const [priority, setPriority] = useState<Priority>(todo.priority)
@@ -36,7 +46,7 @@ export function TodoItemEdit({ todo, tags, index, onSave, onCancel }: TodoItemEd
     if (!title.trim()) return
     const selectedTags = tags
       .filter((t) => tagIds.includes(t.id))
-      .map((t) => ({ id: parseInt(t.id), name: t.name }))
+      .map((t) => ({ id: t.id, name: t.name }))
     onSave({
       title: title.trim(),
       description: description.trim() || null,
@@ -48,7 +58,13 @@ export function TodoItemEdit({ todo, tags, index, onSave, onCancel }: TodoItemEd
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') onCancel()
-    if (e.key === 'Enter' && !e.shiftKey && (e.target as HTMLElement).tagName !== 'TEXTAREA') {
+    if (
+      e.key === 'Enter' &&
+      !e.shiftKey &&
+      !e.nativeEvent.isComposing &&
+      e.keyCode !== 229 &&
+      (e.target as HTMLElement).tagName !== 'TEXTAREA'
+    ) {
       e.preventDefault()
       handleSave()
     }
@@ -87,7 +103,13 @@ export function TodoItemEdit({ todo, tags, index, onSave, onCancel }: TodoItemEd
       />
 
       <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
-        <TagSelector tags={tags} selectedIds={tagIds} onChange={setTagIds} />
+        <TagSelector
+          tags={tags}
+          selectedIds={tagIds}
+          onChange={setTagIds}
+          onTagCreated={onTagCreated}
+          onTagDeleted={onTagDeleted}
+        />
 
         <PriorityPicker value={priority} onChange={setPriority} />
 

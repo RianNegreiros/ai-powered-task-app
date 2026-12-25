@@ -1,7 +1,7 @@
-export type Priority = 'low' | 'medium' | 'high' | 'critical' | 'none'
+export type Priority = 'low' | 'medium' | 'high' | 'none'
 
 export interface TaskTag {
-  id: number
+  id: string
   name: string
 }
 
@@ -14,5 +14,4 @@ export interface Task {
   priority: Priority
   dueDate: Date | null
   tags: TaskTag[]
-  dueDatePushCount: number
 }

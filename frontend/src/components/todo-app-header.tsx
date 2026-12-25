@@ -1,4 +1,4 @@
-import { LogOut, User, Tag as TagIcon, BarChart3 } from 'lucide-react'
+import { LogOut, User, BarChart3 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { User as UserType } from '@/components/auth-context'
 
@@ -42,10 +42,6 @@ export function TodoAppHeader({ user, onLogout }: TodoAppHeaderProps) {
             <Link to="/reports" className={navLinkClass} aria-label="Weekly report">
               <BarChart3 className="size-4" />
               <span className="text-[10px] font-medium sm:hidden">Reports</span>
-            </Link>
-            <Link to="/tags" className={navLinkClass} aria-label="Manage tags">
-              <TagIcon className="size-4" />
-              <span className="text-[10px] font-medium sm:hidden">Tags</span>
             </Link>
             <Link to="/profile" className={navLinkClass} aria-label="Profile">
               <User className="size-4" />

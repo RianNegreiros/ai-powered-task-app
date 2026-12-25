@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { X, Calendar as CalendarIcon, Pencil } from 'lucide-react'
+import { X, Calendar as CalendarIcon, Pencil, Flag } from 'lucide-react'
 import { cn, tagHue } from '@/lib/utils'
 import { PRIORITY_CONFIG } from '@/config/priority'
 import { TodoItemEdit } from './todo-item-edit'
@@ -34,18 +34,31 @@ interface TodoItemProps {
     id: string,
     updates: Partial<Pick<Task, 'title' | 'description' | 'priority' | 'dueDate' | 'tags'>>
   ) => void
+  onTagCreated?: (tag: TagEntity) => void
+  onTagDeleted?: (tagId: string) => void
   index: number
   tags: TagEntity[]
 }
 
 // Fix 6: `compact` was always true — removed the prop and all dead non-compact branches.
 // Kept only the compact layout (small padding, small icons, no description, no priority badge).
-export function TodoItem({ todo, onToggle, onDelete, onUpdate, index, tags }: TodoItemProps) {
+export function TodoItem({
+  todo,
+  onToggle,
+  onDelete,
+  onUpdate,
+  onTagCreated,
+  onTagDeleted,
+  index,
+  tags,
+}: TodoItemProps) {
   const [isDeleting, setIsDeleting] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [completionFlash, setCompletionFlash] = useState(false)
 
   const pCfg = PRIORITY_CONFIG[todo.priority] ?? PRIORITY_CONFIG.none
+  const priorityLabel = todo.priority !== 'none' ? `${pCfg.label} priority` : null
+  const editAriaLabel = `Edit task: ${todo.title}${priorityLabel ? ` (${priorityLabel})` : ''}`
   const due =
     todo.dueDate instanceof Date && !isNaN(todo.dueDate.getTime())
       ? formatDueDate(todo.dueDate)
@@ -69,6 +82,8 @@ export function TodoItem({ todo, onToggle, onDelete, onUpdate, index, tags }: To
       <TodoItemEdit
         todo={todo}
         tags={tags}
+        onTagCreated={onTagCreated}
+        onTagDeleted={onTagDeleted}
         index={index}
         onSave={(updates) => {
           onUpdate(todo.id, updates)
@@ -136,17 +151,22 @@ export function TodoItem({ todo, onToggle, onDelete, onUpdate, index, tags }: To
               }
             : undefined
         }
-        aria-label={!todo.completed ? `Edit task: ${todo.title}` : undefined}
+        aria-label={!todo.completed ? editAriaLabel : undefined}
       >
-        <span
-          className={cn(
-            'text-sm leading-relaxed font-medium wrap-break-word transition-all duration-300',
-            todo.completed
-              ? 'text-muted-foreground/50 decoration-muted-foreground/30 line-through'
-              : 'text-foreground'
+        <span className="flex min-w-0 items-start gap-1.5">
+          {!todo.completed && todo.priority !== 'none' && (
+            <Flag className={cn('mt-1.5 size-3 shrink-0', pCfg.color)} aria-hidden="true" />
           )}
-        >
-          {todo.title}
+          <span
+            className={cn(
+              'min-w-0 text-sm leading-relaxed font-medium wrap-break-word transition-all duration-300',
+              todo.completed
+                ? 'text-muted-foreground/50 decoration-muted-foreground/30 line-through'
+                : 'text-foreground'
+            )}
+          >
+            {todo.title}
+          </span>
         </span>
 
         {!todo.completed && todo.description && (
@@ -186,16 +206,6 @@ export function TodoItem({ todo, onToggle, onDelete, onUpdate, index, tags }: To
                 {due.label}
               </span>
             )}
-
-            {todo.dueDatePushCount > 0 && (
-              <span
-                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:bg-amber-400/20 dark:text-amber-400"
-                aria-label={`Due date pushed back ${todo.dueDatePushCount} time(s)`}
-              >
-                <span className="size-2 shrink-0" aria-hidden="true">↻</span>
-                pushed back {todo.dueDatePushCount}
-              </span>
-            )}
           </div>
         )}
       </div>
@@ -206,7 +216,7 @@ export function TodoItem({ todo, onToggle, onDelete, onUpdate, index, tags }: To
           <button
             onClick={() => setIsEditing(true)}
             className="text-muted-foreground hover:text-primary hover:bg-primary/10 focus:ring-primary/40 flex size-6 cursor-pointer items-center justify-center rounded-full opacity-0 transition-all duration-200 group-hover:opacity-100 focus:opacity-100 focus:ring-2 focus:outline-none"
-            aria-label={`Edit task: ${todo.title}`}
+            aria-label={editAriaLabel}
           >
             <Pencil className="size-3" aria-hidden="true" />
           </button>
